@@ -162,7 +162,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .kpi{ background: var(--papel); padding: 14px 16px; }
 .kpi .valor{ font-family: var(--serif); font-size:1.4rem; color: var(--terracota-escuro); display:block; }
 .kpi .rotulo{ font-size:.74rem; color: var(--tinta-suave); }
-@media (max-width: 900px){ .kpis{ grid-template-columns: repeat(2,1fr); } }
+.kpis-3col{ grid-template-columns: repeat(3,1fr); }
+.kpis-4col{ grid-template-columns: repeat(4,1fr); }
+@media (max-width: 900px){
+  .kpis{ grid-template-columns: repeat(2,1fr); }
+  .kpis-3col, .kpis-4col{ grid-template-columns: repeat(2,1fr); }
+}
 
 /* ---------- CARDS / SEÇÕES ---------- */
 .cartao{ background: var(--papel); border-radius: var(--raio-grande); box-shadow: 0 10px 26px -18px var(--sombra); padding: 18px 20px; margin-bottom: 20px; }

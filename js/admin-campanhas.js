@@ -15,7 +15,7 @@ window.AdminCampanhas = (function () {
 
   async function render(container) {
     container.innerHTML = `
-      <div class="kpis" id="kpisCampanhas" style="grid-template-columns:repeat(4,1fr);">
+      <div class="kpis kpis-4col" id="kpisCampanhas">
         <div class="kpi"><span class="valor">–</span><span class="rotulo">campanhas</span></div>
         <div class="kpi"><span class="valor">–</span><span class="rotulo">ativas</span></div>
         <div class="kpi"><span class="valor">–</span><span class="rotulo">valor total<br><small style="font-size:.68rem;">ticket médio por vídeo: –</small></span></div>
