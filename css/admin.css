@@ -162,11 +162,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .kpi{ background: var(--papel); padding: 14px 16px; }
 .kpi .valor{ font-family: var(--serif); font-size:1.4rem; color: var(--terracota-escuro); display:block; }
 .kpi .rotulo{ font-size:.74rem; color: var(--tinta-suave); }
-.kpis-3col{ grid-template-columns: repeat(3,1fr); }
-.kpis-4col{ grid-template-columns: repeat(4,1fr); }
+.kpis.kpis-3col{ grid-template-columns: repeat(3,1fr); }
+.kpis.kpis-4col{ grid-template-columns: repeat(4,1fr); }
 @media (max-width: 900px){
   .kpis{ grid-template-columns: repeat(2,1fr); }
-  .kpis-3col, .kpis-4col{ grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 480px){
+  .kpis-3col .kpi, .kpis-4col .kpi{ padding: 10px 6px; }
+  .kpis-3col .kpi .valor, .kpis-4col .kpi .valor{ font-size: .95rem; }
+  .kpis-3col .kpi .rotulo, .kpis-4col .kpi .rotulo{ font-size:.6rem; }
 }
 
 /* ---------- CARDS / SEÇÕES ---------- */
