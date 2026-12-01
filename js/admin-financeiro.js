@@ -32,7 +32,7 @@ window.AdminFinanceiro = (function () {
           </div>
         </div>
 
-        <div class="kpis" style="grid-template-columns:repeat(3,1fr); margin-top:16px;">
+        <div class="kpis kpis-3col" style="margin-top:16px;">
           <div class="kpi"><span class="valor" id="kpiRecebidoFin">—</span><span class="rotulo">recebido no mês</span></div>
           <div class="kpi"><span class="valor" id="kpiAReceberFin">—</span><span class="rotulo">a receber no mês</span></div>
           <div class="kpi"><span class="valor" id="kpiPrevistoFin">—</span><span class="rotulo">previsto no mês</span></div>
