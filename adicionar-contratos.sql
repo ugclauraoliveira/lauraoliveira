@@ -258,3 +258,6 @@ revoke all on function public.obter_contrato_publico(text) from public;
 revoke all on function public.assinar_contrato(text, text, text, text, text, text, text) from public;
 grant execute on function public.obter_contrato_publico(text) to anon, authenticated;
 grant execute on function public.assinar_contrato(text, text, text, text, text, text, text) to anon, authenticated;
+
+-- Avisa o Supabase que tem tabela nova (sem isso, às vezes o painel demora pra enxergar).
+notify pgrst, 'reload schema';
