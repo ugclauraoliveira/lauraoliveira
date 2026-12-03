@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Contrato | Laura Oliveira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/admin.css?v=20261203">
+<style>
+  /* O visual do documento (doc-contrato e tudo dentro dele) mora em
+     css/admin.css, compartilhado com a prévia do painel. Aqui fica só
+     o que é desta página: a barra de cima e o formulário de assinatura. */
+  body{ background: var(--linho); min-height:100vh; padding: 24px 14px 70px; }
+  .pagina-contrato{ max-width: 780px; margin: 0 auto; }
+  .marca-contrato{ text-align:center; margin-bottom: 18px; font-family: var(--serif); font-style: italic; color: var(--terracota-escuro); font-size: 1.4rem; }
+  .barra-contrato{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; background: var(--papel); border-radius: var(--raio); padding: 12px 16px; margin-bottom: 16px; box-shadow: 0 10px 26px -18px var(--sombra); font-size:.88rem; }
+  .barra-contrato .btn{ margin-left:auto; }
+  .ponto-status{ width:9px; height:9px; border-radius:50%; background: var(--amarelo); flex-shrink:0; }
+  .ponto-status.ok{ background: var(--oliva); }
+  .cartao-assinar{ background: var(--papel); border-radius: var(--raio-grande); padding: 24px 26px; margin-top: 20px; box-shadow: 0 18px 44px -20px rgba(58,43,34,0.35); }
+  .cartao-assinar h2{ font-size: 1.35rem; margin-bottom: 4px; }
+  .cartao-assinar .sub{ color: var(--tinta-suave); font-size:.88rem; margin: 0 0 18px; }
+  .caixa-aceite{ display:flex; gap:10px; align-items:flex-start; font-size:.88rem; margin: 16px 0 18px; cursor:pointer; }
+  .caixa-aceite input{ margin-top: 4px; width:18px; height:18px; accent-color: var(--terracota); flex-shrink:0; }
+  .botao-assinar{ width:100%; justify-content:center; padding: 14px; font-size: 1rem; }
+  .erro-assinar{ color: var(--vermelho); font-size:.86rem; margin: 10px 0 0; min-height: 1em; }
+  .campo-admin small{ font-size:.75rem; color: var(--vermelho); min-height: 1em; }
+  .sucesso-contrato{ background: var(--verde-bg); color: var(--verde-texto); border-radius: var(--raio); padding: 14px 16px; margin-bottom: 16px; font-size:.92rem; }
+  .rodape-contrato{ text-align:center; font-size:.78rem; color: var(--tinta-suave); margin-top: 26px; }
+  @page{ size: A4; margin: 12mm; }
+  @media print{
+    body{ background:#fff; padding:0; }
+    .marca-contrato, .barra-contrato, .cartao-assinar, .sucesso-contrato, .rodape-contrato{ display:none !important; }
+    .doc-contrato{ box-shadow:none; border-radius:0; }
+    .doc-contrato, .doc-contrato *{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .pagina-contrato{ max-width:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="pagina-contrato">
+  <div class="marca-contrato">Laura Oliveira</div>
+  <div id="areaContrato">
+    <div class="doc-contrato"><div class="estado-proposta">Carregando o contrato...</div></div>
+  </div>
+  <p class="rodape-contrato">Assinatura eletrônica com registro de data, hora, IP e código de verificação do documento.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="../js/banco.js"></script>
+<script src="../js/contrato-doc.js?v=20261203"></script>
+<script>
+  const Doc = window.ContratoDoc;
+  const esc = Doc.esc;
+  const parametros = new URLSearchParams(window.location.search);
+  const token = parametros.get("id");
+  let contrato = null;
+  let pad = null;
+
+  function area() { return document.getElementById("areaContrato"); }
+
+  function mensagem(texto) {
+    area().innerHTML = `<div class="doc-contrato"><div class="estado-proposta">${esc(texto)}</div></div>`;
+  }
+
+  // Confere os dígitos verificadores de CPF e CNPJ (pega erro de digitação).
+  function documentoValido(doc) {
+    const d = String(doc || "").replace(/\D/g, "");
+    if (/^(\d)\1+$/.test(d)) return false;
+    if (d.length === 11) {
+      for (let t = 9; t < 11; t++) {
+        let soma = 0;
+        for (let i = 0; i < t; i++) soma += Number(d[i]) * (t + 1 - i);
+        if (((soma * 10) % 11) % 10 !== Number(d[t])) return false;
+      }
+      return true;
+    }
+    if (d.length === 14) {
+      const calc = (base) => {
+        const pesos = base === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2];
+        const soma = pesos.reduce((s, p, i) => s + Number(d[i]) * p, 0);
+        const resto = soma % 11;
+        return resto < 2 ? 0 : 11 - resto;
+      };
+      return calc(12) === Number(d[12]) && calc(13) === Number(d[13]);
+    }
+    return false;
+  }
+
+  async function carregar() {
+    if (!token) { mensagem("Link incompleto. Confira se você copiou o endereço certinho."); return; }
+
+    const { data, error } = await window.banco.rpc("obter_contrato_publico", { token_busca: token });
+    if (error || !data) {
+      mensagem("Não encontrei este contrato. Ele pode estar sendo ajustado pela Laura neste momento, ou o link está incompleto. Fale com ela se precisar.");
+      return;
+    }
+    contrato = data;
+    await desenhar();
+
+    if (parametros.get("imprimir") === "1") setTimeout(() => window.print(), 500);
+  }
+
+  async function desenhar(acabouDeAssinar) {
+    const c = contrato;
+
+    // Confere se o texto que vamos mostrar é exatamente o que recebeu o hash.
+    // Se não for (ex.: o modelo do site mudou depois), mostra o texto guardado.
+    let textoConfere = false;
+    try {
+      const textoAgora = Doc.textoPlano(c, null, c.contratada_assinou_em);
+      textoConfere = (await Doc.sha256(textoAgora)) === c.hash_documento;
+    } catch (e) {
+      textoConfere = false;
+    }
+    const documentoHtml = textoConfere ? Doc.renderHtml(c, null) : Doc.renderHtmlTextoGuardado(c);
+    const assinado = !!c.assinado_em;
+
+    area().innerHTML = `
+      ${acabouDeAssinar ? `<div class="sucesso-contrato"><strong>Contrato assinado!</strong> A Laura já consegue ver a sua assinatura. Use "Baixar PDF" pra guardar uma cópia.</div>` : ""}
+      <div class="barra-contrato">
+        <span class="ponto-status ${assinado ? "ok" : ""}"></span>
+        <span>${assinado
+          ? `Assinado pelas duas partes. Última assinatura em ${esc(Doc.dataHora(c.assinado_em))}.`
+          : `Assinado pela Laura. Falta a sua assinatura, no fim da página.`}</span>
+        <button type="button" class="btn btn-secundario" id="botaoPdf">Baixar PDF</button>
+      </div>
+      ${documentoHtml}
+      ${assinado ? "" : formularioAssinatura(c)}
+    `;
+
+    document.getElementById("botaoPdf").addEventListener("click", () => window.print());
+    if (!assinado) ligarFormulario();
+    if (acabouDeAssinar) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function formularioAssinatura(c) {
+    return `
+      <section class="cartao-assinar" id="cartaoAssinar">
+        <h2>Assinar como contratante</h2>
+        <p class="sub">Assinando por ${esc(c.marca_nome)}. Leva menos de um minuto e não precisa de gov.br nem de certificado digital.</p>
+
+        <div class="campo-admin">
+          <label for="campoNome">Seu nome completo</label>
+          <input id="campoNome" autocomplete="name" value="${esc(c.marca_representante || "")}">
+        </div>
+        <div class="linha-campos">
+          <div class="campo-admin">
+            <label for="campoDocumento">Seu CPF (ou o CNPJ da empresa)</label>
+            <input id="campoDocumento" inputmode="numeric" value="${esc(Doc.formatarDocumento(c.marca_representante_documento || ""))}">
+            <small id="erroDocumento"></small>
+          </div>
+          <div class="campo-admin">
+            <label for="campoEmail">Seu e-mail</label>
+            <input id="campoEmail" type="email" autocomplete="email" value="${esc(c.marca_email || "")}">
+          </div>
+        </div>
+
+        <div class="campo-admin">
+          <label>Sua assinatura</label>
+          <div class="quadro-assinatura" id="quadroAssinatura">
+            <canvas id="canvasAssinatura"></canvas>
+            <div class="linha-quadro"></div>
+            <div class="dica-quadro">assine aqui com o dedo ou o mouse</div>
+          </div>
+          <div><button type="button" class="btn btn-secundario" id="botaoLimpar" style="margin-top:8px;">Limpar</button></div>
+        </div>
+
+        <label class="caixa-aceite">
+          <input type="checkbox" id="caixaAceite">
+          <span>Li o contrato inteiro, concordo com os termos e aceito assinar eletronicamente. Entendo que serão registrados meu nome, documento, e-mail, data, hora e endereço IP.</span>
+        </label>
+
+        <button type="button" class="btn btn-primario botao-assinar" id="botaoAssinar" disabled>Assinar contrato</button>
+        <p class="erro-assinar" id="erroAssinar"></p>
+      </section>`;
+  }
+
+  function ligarFormulario() {
+    const botao = document.getElementById("botaoAssinar");
+    const campos = ["campoNome", "campoDocumento", "campoEmail"].map((id) => document.getElementById(id));
+
+    function conferir() {
+      const [nome, doc, email] = campos.map((c) => c.value.trim());
+      const digitos = doc.replace(/\D/g, "");
+      const docOk = documentoValido(doc);
+      document.getElementById("erroDocumento").textContent = digitos.length >= 11 && !docOk ? "Confira os números: esse CPF/CNPJ não parece válido." : "";
+      const tudoOk = nome.split(/\s+/).length >= 2 && docOk && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
+        && !pad.vazio() && document.getElementById("caixaAceite").checked;
+      botao.disabled = !tudoOk;
+    }
+
+    pad = Doc.criarPadAssinatura(document.getElementById("canvasAssinatura"), () => {
+      document.getElementById("quadroAssinatura").classList.toggle("preenchido", !pad.vazio());
+      conferir();
+    });
+    document.getElementById("botaoLimpar").addEventListener("click", () => pad.limpar());
+    campos.forEach((c) => c.addEventListener("input", conferir));
+    document.getElementById("campoDocumento").addEventListener("blur", (e) => { e.target.value = Doc.formatarDocumento(e.target.value); conferir(); });
+    document.getElementById("caixaAceite").addEventListener("change", conferir);
+    botao.addEventListener("click", assinar);
+    conferir();
+  }
+
+  async function assinar() {
+    const botao = document.getElementById("botaoAssinar");
+    const erro = document.getElementById("erroAssinar");
+    erro.textContent = "";
+    botao.disabled = true;
+    botao.textContent = "Assinando...";
+
+    const { data, error } = await window.banco.rpc("assinar_contrato", {
+      token_busca: token,
+      nome: document.getElementById("campoNome").value.trim(),
+      documento: document.getElementById("campoDocumento").value.trim(),
+      email: document.getElementById("campoEmail").value.trim(),
+      assinatura: pad.paraImagem(),
+      navegador: navigator.userAgent,
+      hash_conferido: contrato.hash_documento,
+    });
+
+    if (error || !data) {
+      erro.textContent = (error && error.message) || "Não consegui assinar agora. Tente de novo em instantes.";
+      botao.textContent = "Assinar contrato";
+      botao.disabled = false;
+      return;
+    }
+
+    contrato = data;
+    await desenhar(true);
+  }
+
+  carregar();
+</script>
+</body>
+</html>
