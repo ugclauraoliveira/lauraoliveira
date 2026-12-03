@@ -25,6 +25,7 @@ const ABAS = {
   checklist:  { titulo: "Checklist",  render: () => window.AdminChecklist.render(document.getElementById("conteudoAba")) },
   guiaimersao: { titulo: "Links", render: () => window.AdminGuia.render(document.getElementById("conteudoAba")) },
   propostas:  { titulo: "Propostas",  render: () => window.AdminPropostas.render(document.getElementById("conteudoAba")) },
+  contratos:  { titulo: "Contratos",  render: () => window.AdminContratos.render(document.getElementById("conteudoAba")) },
   negociacao: { titulo: "Negociação", render: () => window.AdminNegociacao.render(document.getElementById("conteudoAba")) },
   financeiro: { titulo: "Financeiro", render: () => window.AdminFinanceiro.render(document.getElementById("conteudoAba")) },
   roteiros:   { titulo: "Transcrições", render: () => window.AdminRoteiros.render(document.getElementById("conteudoAba")) },
