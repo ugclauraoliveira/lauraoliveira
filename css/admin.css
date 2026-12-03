@@ -252,12 +252,14 @@ tr.arrastando{ opacity:.4; }
 .dia-calendario .numero-dia{ font-size:.76rem; color: var(--tinta-suave); }
 .dia-calendario .botao-add-dia{ position:absolute; top:4px; right:4px; opacity:0; transition: opacity .15s ease; }
 .dia-calendario:hover .botao-add-dia{ opacity:1; }
-.item-calendario{ font-size:.68rem; padding: 2px 6px; border-radius: 6px; background: var(--terracota-fraca); color: var(--terracota-escuro); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+.item-calendario{ font-size:.68rem; padding: 2px 6px; border-radius: 6px; background: var(--terracota-fraca); color: var(--terracota-escuro); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; touch-action:none; user-select:none; }
 .item-calendario.tipo-editar{ background:#e8d3b0; color:#7a5a12; }
-.item-calendario.tipo-postar{ background:#dbe6c8; color:#4a5730; }
+.item-calendario.tipo-enviado{ background:#dbe6c8; color:#4a5730; }
 .item-calendario.tipo-prazo{ background:#f0c9be; color:#7a2e1a; font-weight:500; }
 .item-calendario.feito{ text-decoration: line-through; opacity:.6; }
+.item-calendario-arrastando{ box-shadow: 0 8px 20px -8px var(--sombra); opacity:.92; }
 .mais-itens-dia{ font-size:.66rem; color: var(--tinta-suave); background:none; border:none; text-align:left; padding:0; }
+.dia-calendario.recebendo-arrasto{ background: var(--terracota-fraca); box-shadow: inset 0 0 0 2px var(--terracota); }
 @media (max-width:700px){ .dia-calendario{ min-height:64px; font-size:.85rem; } .item-calendario{ display:none; } .dia-calendario.tem-itens::after{ content:""; width:5px; height:5px; border-radius:50%; background:var(--terracota); position:absolute; bottom:5px; left:50%; transform:translateX(-50%); } }
 
 /* ---------- CHECKLIST ---------- */
