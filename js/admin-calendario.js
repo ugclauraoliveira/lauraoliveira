@@ -27,7 +27,7 @@ window.AdminCalendario = (function () {
             <button class="chip-filtro ativo" data-tipo="todos">Todos</button>
             <button class="chip-filtro" data-tipo="gravar">Gravar</button>
             <button class="chip-filtro" data-tipo="editar">Editar</button>
-            <button class="chip-filtro" data-tipo="postar">Postar</button>
+            <button class="chip-filtro" data-tipo="enviado">Enviado</button>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <button class="btn btn-icone" id="mesAnterior">${ICONES.esquerda(18)}</button>
@@ -134,6 +134,8 @@ window.AdminCalendario = (function () {
     grade.querySelectorAll("[data-vertudo]").forEach(botao => {
       botao.addEventListener("click", (evento) => { evento.stopPropagation(); abrirDiaCompleto(botao.dataset.vertudo); });
     });
+
+    habilitarArrasto(grade);
   }
 
   function itemHtml(it, diaStr) {
@@ -141,7 +143,80 @@ window.AdminCalendario = (function () {
     if (it.origem === "campanha") {
       return `<span class="item-calendario tipo-prazo" data-item="prazo" data-origem="campanha" title="${escapeHtml(it.titulo)}">${escapeHtml(it.titulo)}</span>`;
     }
-    return `<span class="item-calendario tipo-${it.tipo} ${classeStatus}" data-item="${it.id}" data-origem="calendario" title="${escapeHtml(it.titulo)}">${escapeHtml(it.titulo)}</span>`;
+    return `<span class="item-calendario tipo-${it.tipo} ${classeStatus}" data-item="${it.id}" data-origem="calendario" title="${escapeHtml(it.titulo)} (arraste pra outro dia pra mudar a data)">${escapeHtml(it.titulo)}</span>`;
+  }
+
+  /* ---------- ARRASTAR UM ITEM PRA OUTRO DIA ----------
+     Funciona com mouse e com o dedo (toque), usando Pointer Events,
+     que os dois entendem. Se a pessoa só tocar e soltar sem mover,
+     conta como um clique normal (abre o item pra editar). */
+
+  function habilitarArrasto(grade) {
+    grade.querySelectorAll('.item-calendario[data-origem="calendario"]').forEach((elementoOriginal) => {
+      elementoOriginal.addEventListener("pointerdown", (eventoInicial) => {
+        const id = elementoOriginal.dataset.item;
+        const xInicial = eventoInicial.clientX;
+        const yInicial = eventoInicial.clientY;
+        let moveu = false;
+        let clone = null;
+        let celulaAlvo = null;
+
+        function aoMover(evento) {
+          const distancia = Math.hypot(evento.clientX - xInicial, evento.clientY - yInicial);
+          if (!moveu && distancia > 8) {
+            moveu = true;
+            clone = elementoOriginal.cloneNode(true);
+            clone.classList.add("item-calendario-arrastando");
+            clone.style.position = "fixed";
+            clone.style.pointerEvents = "none";
+            clone.style.zIndex = "9999";
+            clone.style.width = elementoOriginal.offsetWidth + "px";
+            document.body.appendChild(clone);
+            elementoOriginal.style.opacity = ".3";
+          }
+          if (moveu && clone) {
+            clone.style.left = `${evento.clientX - elementoOriginal.offsetWidth / 2}px`;
+            clone.style.top = `${evento.clientY - 12}px`;
+
+            document.querySelectorAll(".dia-calendario.recebendo-arrasto").forEach((c) => c.classList.remove("recebendo-arrasto"));
+            clone.style.display = "none";
+            const alvo = document.elementFromPoint(evento.clientX, evento.clientY)?.closest(".dia-calendario");
+            clone.style.display = "";
+            celulaAlvo = alvo || null;
+            if (celulaAlvo) celulaAlvo.classList.add("recebendo-arrasto");
+          }
+        }
+
+        async function aoSoltar() {
+          document.removeEventListener("pointermove", aoMover);
+          document.removeEventListener("pointerup", aoSoltar);
+          document.removeEventListener("pointercancel", aoSoltar);
+
+          if (!moveu) return;
+
+          elementoOriginal.style.opacity = "";
+          if (clone) clone.remove();
+          document.querySelectorAll(".dia-calendario.recebendo-arrasto").forEach((c) => c.classList.remove("recebendo-arrasto"));
+          // Esse toque virou um arrasto de verdade: ignora o "clique" que o
+          // navegador manda logo em seguida, pra não abrir o item sozinho.
+          elementoOriginal.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); }, { capture: true, once: true });
+
+          if (!celulaAlvo) return;
+          const novaData = celulaAlvo.dataset.data;
+          const item = calendarioCache.find((c) => c.id === id);
+          if (!item || item.data === novaData) return;
+
+          const { error } = await window.banco.from("calendario").update({ data: novaData }).eq("id", id);
+          if (error) { mostrarToast("Não consegui mudar a data", "erro"); return; }
+          mostrarToast("Data atualizada");
+          render(document.getElementById("conteudoAba"));
+        }
+
+        document.addEventListener("pointermove", aoMover);
+        document.addEventListener("pointerup", aoSoltar);
+        document.addEventListener("pointercancel", aoSoltar);
+      });
+    });
   }
 
   function abrirDiaCompleto(diaStr) {
@@ -219,7 +294,7 @@ window.AdminCalendario = (function () {
             <select id="campoTipoCal">
               <option value="gravar" ${item?.tipo === "gravar" ? "selected" : ""}>Gravar</option>
               <option value="editar" ${item?.tipo === "editar" ? "selected" : ""}>Editar</option>
-              <option value="postar" ${item?.tipo === "postar" ? "selected" : ""}>Postar</option>
+              <option value="enviado" ${item?.tipo === "enviado" ? "selected" : ""}>Enviado</option>
             </select>
           </div>
           <div class="campo-admin">
