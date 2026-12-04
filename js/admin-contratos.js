@@ -638,7 +638,7 @@ window.AdminContratos = (function () {
       <p style="font-size:.82rem; color:var(--tinta-suave); margin:0 0 14px;">Estes dados entram como "Contratada" em todo contrato. Ficam guardados no banco, protegidos pelo seu login (não aparecem no código do site).</p>
       <div class="campo-admin"><label for="meu_nome">Nome completo</label><input id="meu_nome" value="${attrEsc(config.nome)}"></div>
       <div class="linha-campos">
-        <div class="campo-admin"><label for="meu_documento">CPF ou CNPJ</label><input id="meu_documento" inputmode="numeric" value="${attrEsc(config.documento)}"></div>
+        <div class="campo-admin"><label for="meu_documento">CPF ou CNPJ (só os números)</label><input id="meu_documento" inputmode="numeric" placeholder="00.000.000/0000-00" value="${attrEsc(config.documento)}"></div>
         <div class="campo-admin"><label for="meu_chave_pix">Chave Pix</label><input id="meu_chave_pix" value="${attrEsc(config.chave_pix)}"></div>
       </div>
       <div class="campo-admin"><label for="meu_endereco">Endereço</label><input id="meu_endereco" value="${attrEsc(config.endereco)}" placeholder="Rua, número, bairro, cidade/UF, CEP"></div>
@@ -692,6 +692,14 @@ window.AdminContratos = (function () {
       const dados = { id: 1, atualizado_em: new Date().toISOString() };
       CAMPOS_CONFIG.forEach((campo) => { dados[campo] = $("meu_" + campo).value.trim(); });
       if (pad && !pad.vazio()) dados.assinatura = pad.paraImagem();
+
+      const digitosDoc = dados.documento.replace(/\D/g, "");
+      if (dados.documento && ![11, 14].includes(digitosDoc.length)) {
+        mostrarToast(`No campo CPF ou CNPJ vão só os números: 11 (CPF) ou 14 (CNPJ). Agora tem ${digitosDoc.length}.`, "erro");
+        $("meu_documento").focus();
+        return;
+      }
+      if (digitosDoc.length === 11 || digitosDoc.length === 14) dados.documento = Doc.formatarDocumento(digitosDoc);
 
       const botao = $("botaoSalvarMeusDados");
       botao.disabled = true;
