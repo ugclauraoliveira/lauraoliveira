@@ -586,3 +586,6 @@ fieldset.campos-contrato[disabled]{ opacity:.6; }
 .caixa-link-contrato-linha{ display:flex; gap:8px; flex-wrap:wrap; }
 .caixa-link-contrato-linha input{ flex:1; min-width: 220px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid rgba(58,43,34,0.18); background: var(--papel); font-size:.84rem; }
 .texto-mini-cont{ font-size:.72rem; color: var(--tinta-suave); }
+/* Campos lado a lado não passam da borda (principalmente dentro das janelas). */
+.linha-campos > *{ min-width:0; }
+.linha-campos .campo-admin input, .linha-campos .campo-admin select{ width:100%; min-width:0; }

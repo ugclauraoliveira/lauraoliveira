@@ -633,7 +633,36 @@ window.AdminContratos = (function () {
     $("textoMeusDadosCont").style.color = falta.length ? "var(--terracota-escuro)" : "var(--tinta-suave)";
   }
 
+  // O endereço fica guardado num texto só (é assim que entra no contrato),
+  // montado a partir de rua, número, bairro, cidade e CEP.
+  function montarEndereco(p) {
+    const partes = [];
+    if (p.rua) partes.push(p.rua);
+    if (p.numero) partes.push("nº " + p.numero.replace(/\s*,\s*/g, " - "));
+    if (p.bairro) partes.push("bairro " + p.bairro);
+    if (p.cidade) partes.push(p.cidade);
+    if (p.cep) partes.push("CEP " + p.cep);
+    return partes.join(", ");
+  }
+
+  function separarEndereco(texto) {
+    const t = String(texto || "");
+    const pega = (re) => { const m = t.match(re); return m ? m[1].trim() : ""; };
+    const numero = pega(/,\s*nº\s*([^,]+)/i);
+    const bairro = pega(/,\s*bairro\s+([^,]+)/i);
+    const cep = pega(/CEP\s*([\d.\-]+)/i);
+    let rua = t;
+    if (numero || bairro || cep) rua = t.split(/,\s*(?:nº|bairro|CEP)/i)[0];
+    return { rua: rua.trim(), numero, bairro, cep };
+  }
+
+  function formatarCep(cep) {
+    const d = String(cep || "").replace(/\D/g, "");
+    return d.length === 8 ? d.replace(/(\d{5})(\d{3})/, "$1-$2") : String(cep || "").trim();
+  }
+
   function abrirMeusDados() {
+    const end = separarEndereco(config.endereco);
     abrirModalAdmin("Meus dados e assinatura", `
       <p style="font-size:.82rem; color:var(--tinta-suave); margin:0 0 14px;">Estes dados entram como "Contratada" em todo contrato. Ficam guardados no banco, protegidos pelo seu login (não aparecem no código do site).</p>
       <div class="campo-admin"><label for="meu_nome">Nome completo</label><input id="meu_nome" value="${attrEsc(config.nome)}"></div>
@@ -641,7 +670,14 @@ window.AdminContratos = (function () {
         <div class="campo-admin"><label for="meu_documento">CPF ou CNPJ (só os números)</label><input id="meu_documento" inputmode="numeric" placeholder="00.000.000/0000-00" value="${attrEsc(config.documento)}"></div>
         <div class="campo-admin"><label for="meu_chave_pix">Chave Pix</label><input id="meu_chave_pix" value="${attrEsc(config.chave_pix)}"></div>
       </div>
-      <div class="campo-admin"><label for="meu_endereco">Endereço</label><input id="meu_endereco" value="${attrEsc(config.endereco)}" placeholder="Rua, número, bairro, cidade/UF, CEP"></div>
+      <div class="linha-campos" style="grid-template-columns: 2fr 1fr;">
+        <div class="campo-admin"><label for="meu_rua">Rua</label><input id="meu_rua" value="${attrEsc(end.rua)}" placeholder="Rua José Corrêa Gomes"></div>
+        <div class="campo-admin"><label for="meu_numero">Número</label><input id="meu_numero" value="${attrEsc(end.numero)}" placeholder="75, casa"></div>
+      </div>
+      <div class="linha-campos">
+        <div class="campo-admin"><label for="meu_bairro">Bairro</label><input id="meu_bairro" value="${attrEsc(end.bairro)}"></div>
+        <div class="campo-admin"><label for="meu_cep">CEP</label><input id="meu_cep" inputmode="numeric" value="${attrEsc(end.cep)}" placeholder="00000-000"></div>
+      </div>
       <div class="linha-campos">
         <div class="campo-admin"><label for="meu_email">E-mail</label><input id="meu_email" type="email" value="${attrEsc(config.email)}"></div>
         <div class="campo-admin"><label for="meu_instagram">Instagram</label><input id="meu_instagram" value="${attrEsc(config.instagram)}" placeholder="@_alauraoliveira"></div>
@@ -690,7 +726,14 @@ window.AdminContratos = (function () {
     $("botaoCancelarMeusDados").addEventListener("click", fecharModalAdmin);
     $("botaoSalvarMeusDados").addEventListener("click", async () => {
       const dados = { id: 1, atualizado_em: new Date().toISOString() };
-      CAMPOS_CONFIG.forEach((campo) => { dados[campo] = $("meu_" + campo).value.trim(); });
+      CAMPOS_CONFIG.filter((campo) => campo !== "endereco").forEach((campo) => { dados[campo] = $("meu_" + campo).value.trim(); });
+      dados.endereco = montarEndereco({
+        rua: $("meu_rua").value.trim(),
+        numero: $("meu_numero").value.trim().replace(/^n[ºo°.]*\s*/i, ""),
+        bairro: $("meu_bairro").value.trim(),
+        cidade: dados.cidade,
+        cep: formatarCep($("meu_cep").value),
+      });
       if (pad && !pad.vazio()) dados.assinatura = pad.paraImagem();
 
       const digitosDoc = dados.documento.replace(/\D/g, "");
