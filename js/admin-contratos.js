@@ -53,7 +53,7 @@ window.AdminContratos = (function () {
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <button type="button" class="btn btn-secundario" id="botaoMeusDadosCont">${ICONES.lapis(16)} Meus dados e assinatura</button>
-          <span id="textoMeusDadosCont" style="font-size:.8rem; color:var(--tinta-suave);"></span>
+          <span id="textoMeusDadosCont" style="font-size:.8rem; color:var(--tinta-suave); cursor:pointer;" title="Abrir meus dados"></span>
           <button type="button" class="btn btn-secundario" id="botaoNovoCont" style="margin-left:auto;">${ICONES.mais(16)} Novo contrato</button>
         </div>
       </div>
@@ -211,6 +211,7 @@ window.AdminContratos = (function () {
     $("botaoAbaEditarCont").addEventListener("click", () => alternarAba("editar"));
     $("botaoAbaPreviaCont").addEventListener("click", () => alternarAba("previa"));
     $("botaoMeusDadosCont").addEventListener("click", abrirMeusDados);
+    $("textoMeusDadosCont").addEventListener("click", abrirMeusDados);
     $("botaoNovoCont").addEventListener("click", () => { novoContrato(); mostrarToast("Contrato novo, em branco"); });
     $("campoPuxarPropostaCont").addEventListener("change", puxarDaProposta);
     $("botaoAddClausulaCont").addEventListener("click", () => {
@@ -663,11 +664,25 @@ window.AdminContratos = (function () {
 
   function abrirMeusDados() {
     const end = separarEndereco(config.endereco);
+    const docSalvo = String(config.documento || "");
+    const digitosSalvos = docSalvo.replace(/\D/g, "");
+    const digitosPix = String(config.chave_pix || "").replace(/\D/g, "");
+    let documentoSugerido = docSalvo;
+    let avisoDocumento = "";
+    if (docSalvo && ![11, 14].includes(digitosSalvos.length)) {
+      if (digitosSalvos.length === 8 && digitosPix.length === 14 && digitosPix.startsWith(digitosSalvos)) {
+        // Nome de MEI ("60.311.622 FULANA") traz só o começo do CNPJ; o CNPJ completo é a chave Pix.
+        documentoSugerido = Doc.formatarDocumento(digitosPix);
+        avisoDocumento = `Corrigi pra o CNPJ completo (estava "${docSalvo}"). Confira e clique em Salvar.`;
+      } else {
+        avisoDocumento = `O que está salvo ("${docSalvo}") tem ${digitosSalvos.length} números. Coloque só o CPF (11 números) ou o CNPJ completo (14 números).`;
+      }
+    }
     abrirModalAdmin("Meus dados e assinatura", `
       <p style="font-size:.82rem; color:var(--tinta-suave); margin:0 0 14px;">Estes dados entram como "Contratada" em todo contrato. Ficam guardados no banco, protegidos pelo seu login (não aparecem no código do site).</p>
       <div class="campo-admin"><label for="meu_nome">Nome completo</label><input id="meu_nome" value="${attrEsc(config.nome)}"></div>
       <div class="linha-campos">
-        <div class="campo-admin"><label for="meu_documento">CPF ou CNPJ (só os números)</label><input id="meu_documento" inputmode="numeric" placeholder="00.000.000/0000-00" value="${attrEsc(config.documento)}"></div>
+        <div class="campo-admin"><label for="meu_documento">CPF ou CNPJ (só os números)</label><input id="meu_documento" inputmode="numeric" placeholder="00.000.000/0000-00" value="${attrEsc(documentoSugerido)}">${avisoDocumento ? `<span style="font-size:.76rem; color:var(--terracota-escuro);">${escapeHtml(avisoDocumento)}</span>` : ""}</div>
         <div class="campo-admin"><label for="meu_chave_pix">Chave Pix</label><input id="meu_chave_pix" value="${attrEsc(config.chave_pix)}"></div>
       </div>
       <div class="linha-campos" style="grid-template-columns: 2fr 1fr;">
