@@ -578,3 +578,11 @@ tr.arrastando{ opacity:.4; }
 .variaveis-contrato button:hover{ border-color: var(--terracota); color: var(--terracota-escuro); }
 fieldset.campos-contrato{ border:none; padding:0; margin:0; min-width:0; }
 fieldset.campos-contrato[disabled]{ opacity:.6; }
+.cartao-acoes-contrato{ position:relative; }
+.carimbo-assinado{ float:right; margin: -2px 0 10px 12px; display:inline-flex; align-items:center; gap:6px; background: var(--verde-bg); color: var(--verde-texto); border: 1.5px solid currentColor; border-radius: 999px; padding: 5px 14px; font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; transform: rotate(3deg); box-shadow: 0 6px 14px -8px rgba(0,0,0,.25); }
+.carimbo-assinado[hidden]{ display:none; }
+.caixa-link-contrato{ background: var(--terracota-fraca); border-radius: 12px; padding: 12px 14px; }
+.caixa-link-contrato label{ display:block; font-size:.8rem; font-weight:500; color: var(--terracota-escuro); margin-bottom:8px; }
+.caixa-link-contrato-linha{ display:flex; gap:8px; flex-wrap:wrap; }
+.caixa-link-contrato-linha input{ flex:1; min-width: 220px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid rgba(58,43,34,0.18); background: var(--papel); font-size:.84rem; }
+.texto-mini-cont{ font-size:.72rem; color: var(--tinta-suave); }

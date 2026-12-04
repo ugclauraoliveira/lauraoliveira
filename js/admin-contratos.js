@@ -158,7 +158,8 @@ window.AdminContratos = (function () {
           </div>
         </fieldset>
 
-        <div class="cartao">
+        <div class="cartao cartao-acoes-contrato" id="cartaoAcoesCont">
+          <div class="carimbo-assinado" id="carimboCont" hidden>${ICONES.checklist(16)} Assinado</div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;" id="botoesAcaoCont"></div>
           <div id="areaLinkCont" style="margin-top:12px;"></div>
         </div>
@@ -438,6 +439,8 @@ window.AdminContratos = (function () {
       aviso.innerHTML = "";
     }
 
+    $("carimboCont").hidden = estado !== "assinado";
+
     const botoes = $("botoesAcaoCont");
     if (estado === "rascunho") {
       botoes.innerHTML = `
@@ -548,7 +551,15 @@ window.AdminContratos = (function () {
     contratoAtual = data;
     await recarregarLista();
     atualizarEstado();
-    mostrarToast("Assinado! Agora é só mandar o link pra marca.");
+    const link = linkPublico(contratoAtual.token);
+    try {
+      await navigator.clipboard.writeText(link);
+      mostrarToast("Assinado! O link já foi copiado, é só colar pra marca.");
+    } catch (e) {
+      mostrarToast("Assinado! Copie o link abaixo e mande pra marca.");
+    }
+    $("cartaoAcoesCont").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("campoLinkCont").select();
   }
 
   async function desassinar() {
@@ -578,17 +589,20 @@ window.AdminContratos = (function () {
   }
 
   function mostrarLink(token) {
+    const assinado = estadoAtual() === "assinado";
     $("areaLinkCont").innerHTML = `
-      <div class="contador-destinatarios-prospeccao" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span style="word-break:break-all;">${escapeHtml(linkPublico(token))}</span>
-        <span style="margin-left:auto; display:flex; gap:8px;">
+      <div class="caixa-link-contrato">
+        <label for="campoLinkCont">${assinado ? "Link do contrato assinado (a marca também consegue baixar o PDF por ele)" : "Link pra enviar à marca"}</label>
+        <div class="caixa-link-contrato-linha">
+          <input id="campoLinkCont" readonly value="${attrEsc(linkPublico(token))}">
+          <button type="button" class="btn btn-primario" id="botaoCopiarLinkCont">${ICONES.copiar(16)} Copiar link</button>
           <a class="btn btn-secundario" href="${attrEsc(linkPublico(token))}" target="_blank" rel="noopener">Abrir</a>
-          <button type="button" class="btn btn-secundario" id="botaoCopiarLinkCont">${ICONES.copiar(16)} Copiar</button>
-        </span>
+        </div>
       </div>`;
+    $("campoLinkCont").addEventListener("focus", (e) => e.target.select());
     $("botaoCopiarLinkCont").addEventListener("click", () => {
       navigator.clipboard.writeText(linkPublico(token))
-        .then(() => mostrarToast("Link copiado"))
+        .then(() => mostrarToast("Link copiado. Agora é só colar pra marca."))
         .catch(() => mostrarToast("Não consegui copiar sozinho, selecione o texto", "erro"));
     });
   }
@@ -733,11 +747,14 @@ window.AdminContratos = (function () {
         <tr data-id="${c.id}" style="cursor:pointer;">
           <td>${escapeHtml(c.marca_nome)}</td>
           <td>${formatarMoeda(c.valor)}</td>
-          <td><span class="pilula ${st.classe}">${st.texto}</span></td>
+          <td>${c.assinado_em
+            ? `<span class="pilula pilula-cliente">${ICONES.checklist(13)}&nbsp;Assinado</span><br><span class="texto-mini-cont">em ${formatarData(c.assinado_em)}</span>`
+            : `<span class="pilula ${st.classe}">${st.texto}</span>`}</td>
           <td>${formatarData(c.criado_em)}</td>
           <td class="celula-acoes">
-            ${c.contratada_assinou_em ? `<a class="btn-icone" href="${attrEsc(linkPublico(c.token))}" target="_blank" rel="noopener" title="Abrir link do contrato">${ICONES.enviar(16)}</a>` : ""}
-            <button class="btn-icone" data-duplicar="${c.id}" title="Duplicar">${ICONES.copiar(16)}</button>
+            ${c.contratada_assinou_em ? `<button class="btn-icone" data-copiar-link="${attrEsc(c.token)}" title="Copiar link do contrato">${ICONES.copiar(16)}</button>
+            <a class="btn-icone" href="${attrEsc(linkPublico(c.token))}" target="_blank" rel="noopener" title="Abrir link do contrato">${ICONES.enviar(16)}</a>` : ""}
+            <button class="btn-icone" data-duplicar="${c.id}" title="Duplicar pra outra marca">${ICONES.mais(16)}</button>
             <button class="btn-icone" data-apagar="${c.id}" title="Apagar">${ICONES.lixeira(16)}</button>
           </td>
         </tr>`;
@@ -750,6 +767,12 @@ window.AdminContratos = (function () {
         if (c) abrirContrato(c);
       });
     });
+    corpo.querySelectorAll("[data-copiar-link]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      navigator.clipboard.writeText(linkPublico(b.dataset.copiarLink))
+        .then(() => mostrarToast("Link copiado"))
+        .catch(() => mostrarToast("Não consegui copiar sozinho, abra o contrato e copie o link", "erro"));
+    }));
     corpo.querySelectorAll("[data-duplicar]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); duplicar(b.dataset.duplicar); }));
     corpo.querySelectorAll("[data-apagar]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); apagar(b.dataset.apagar); }));
   }
